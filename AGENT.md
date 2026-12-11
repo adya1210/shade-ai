@@ -47,19 +47,21 @@ All tests must pass before you report that something works. The camera and real 
 | File | Role | Constraint |
 |---|---|---|
 | `app.py` | Streamlit UI only | The only file that imports Streamlit |
-| `data.py` | Loads and cleans `allShades.csv` (top 20 brands, broken swatches removed) | |
-| `matcher.py` | CIEDE2000 matching, confidence tiers, `hex_to_lab`, `closest` | No Streamlit |
-| `photo.py` | Photo → median cheek color (MediaPipe face mesh, local model in `models/`); falls back to the center box; refuses colors that aren't skin | No Streamlit; never writes the photo to disk |
-| `blush.py`, `bronzer.py` | Skin L\*a\*b\* → ideal color(s) → closest Fenty shades from `blush.csv` / `bronzer.csv` | No Streamlit |
-| `tuning.py` | Formula numbers (`DEFAULTS`, overridden by `tuning.json`), the pick-review log (`cheek_feedback.csv`), refit every 1,000 reviews; also a CLI | No Streamlit |
-| `feedback.py` | 👍 / 👎 log (`feedback.csv`) and vote counts | No Streamlit |
-| `test_shade_translator.py` | All tests | |
+| `shade_translator/data.py` | Loads and cleans `data/allShades.csv` (top 20 brands, broken swatches removed) | |
+| `shade_translator/matcher.py` | CIEDE2000 matching, confidence tiers, `hex_to_lab`, `closest` | No Streamlit |
+| `shade_translator/photo.py` | Photo → median cheek color (MediaPipe face mesh, local model in `models/`); falls back to the center box; refuses colors that aren't skin | No Streamlit; never writes the photo to disk |
+| `shade_translator/blush.py`, `shade_translator/bronzer.py` | Skin L\*a\*b\* → ideal color(s) → closest Fenty shades from `data/blush.csv` / `data/bronzer.csv` | No Streamlit |
+| `shade_translator/tuning.py` | Formula numbers (`DEFAULTS`, overridden by `tuning.json`), the pick-review log (`cheek_feedback.csv`), refit every 1,000 reviews; also a CLI (`python -m shade_translator.tuning`) | No Streamlit |
+| `shade_translator/feedback.py` | 👍 / 👎 log (`feedback.csv`) and vote counts | No Streamlit |
+| `shade_translator/style.py` | Page CSS and HTML snippets | No Streamlit |
+| `shade_translator/paths.py` | `DATA_DIR`, `MODELS_DIR`: use these to find files | |
+| `tests/test_shade_translator.py` | All tests | |
 
 Color math uses scikit-image (`rgb2lab`, `deltaE_ciede2000`). Do not hand-roll it.
 
 ## Rules you must not break
 
-These come from `PROMPT.md` (section E). Never delete or weaken them, or the tests that check them.
+These come from `docs/PROMPT.md` (section E). Never delete or weaken them, or the tests that check them.
 
 - **R-DATA-01:** only shades that exist in the data files may be shown. Never invent a shade.
 - **R-MATCH-01:** the best match is the lowest-ΔE shade in the chosen target product.
@@ -73,13 +75,13 @@ These come from `PROMPT.md` (section E). Never delete or weaken them, or the tes
 
 ## Data files: handle with care
 
-- `allShades.csv`, `blush.csv`, `bronzer.csv`: source data. Don't edit them unless asked.
-- `feedback.csv`, `cheek_feedback.csv`, `tuning.json`: real user data and learned numbers. Never delete, rewrite or reset them unless the user asks. Tests redirect the review log and tuning file to a temporary folder. Keep it that way, and restore `feedback.csv` after any test that writes to it (see the `restore_feedback` fixture).
+- `data/allShades.csv`, `data/blush.csv`, `data/bronzer.csv`: source data. Don't edit them unless asked.
+- `data/feedback.csv`, `data/cheek_feedback.csv`, `data/tuning.json`: real user data and learned numbers. Never delete, rewrite or reset them unless the user asks. Tests redirect the review log and tuning file to a temporary folder. Keep it that way, and restore `feedback.csv` after any test that writes to it (see the `restore_feedback` fixture).
 
 ## When you change something
 
 1. Keep the change as small as possible. Match the existing style: plain Python, short docstrings, named constants for any tuned number.
 2. Add or update tests, and run the full suite.
-3. **Append** an entry to `TRACE.md`. It is append-only, so never edit old entries. Use the existing format: a `## YYYY-MM-DD · Title` heading, then **Asked**, **Built / Changed**, and **Tests** (with the pass count), ending with a blank `**Steering / Verification (human):**` line for the team to fill in.
+3. **Append** an entry to `docs/TRACE.md`. It is append-only, so never edit old entries. Use the existing format: a `## YYYY-MM-DD · Title` heading, then **Asked**, **Built / Changed**, and **Tests** (with the pass count), ending with a blank `**Steering / Verification (human):**` line for the team to fill in.
 4. Update `README.md` if setup, files or behavior changed.
 5. If a request is ambiguous, ask instead of guessing.

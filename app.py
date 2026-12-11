@@ -7,15 +7,16 @@ from html import escape
 
 import streamlit as st
 
-from blush import BLUSH_PATH, load_blush, suggest_blush
-from bronzer import BRONZER_PATH, MAX_GAP, load_bronzers, suggest_bronzer, suggest_contour
-from data import load_shades
-from feedback import count_feedback, describe, log_feedback, votes, votes_text
-from matcher import CLOSE, GOOD, NO_MATCH, match
-from photo import (PHOTO_TIP, UNREADABLE, PhotoError, cap_for_photo, lab_to_hex, preview_with_box,
-                   read_skin, shade_from_lab)
-from style import CSS, HERO, card_header
-from tuning import PROBLEMS, answer_text, conflict, log_review, maybe_tune
+from shade_translator.blush import BLUSH_PATH, load_blush, suggest_blush
+from shade_translator.bronzer import (BRONZER_PATH, MAX_GAP, load_bronzers, suggest_bronzer,
+                                      suggest_contour)
+from shade_translator.data import load_shades
+from shade_translator.feedback import count_feedback, describe, log_feedback, votes, votes_text
+from shade_translator.matcher import CLOSE, GOOD, NO_MATCH, match
+from shade_translator.photo import (PHOTO_TIP, UNREADABLE, PhotoError, cap_for_photo, lab_to_hex,
+                                    preview_with_box, read_skin, shade_from_lab)
+from shade_translator.style import CSS, HERO, card_header
+from shade_translator.tuning import PROBLEMS, answer_text, conflict, log_review, maybe_tune
 
 FOOTER = (
     "Shade data: The Pudding / Sephora & Ulta swatches (2021). "

@@ -17,10 +17,11 @@ from pathlib import Path
 
 import pandas as pd
 
-import tuning
-from matcher import closest, hex_to_lab
+from . import tuning
+from .matcher import closest, hex_to_lab
+from .paths import DATA_DIR
 
-BRONZER_PATH = Path(__file__).parent / "bronzer.csv"
+BRONZER_PATH = DATA_DIR / "bronzer.csv"
 COLUMNS = ["brand", "product", "shade", "description", "kind", "hex"]
 
 PICKS = 2  # shades shown for each

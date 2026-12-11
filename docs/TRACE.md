@@ -703,3 +703,23 @@ PROMPT.md step 6:
 **Tests:** TC-FB-01 updated: 👎 logs nothing until the form is sent, then one row with its problems. RT-TUNE-01 rewritten: 👍 → 7 "Just right" reviews; 👎 form has 8 items; empty and contradictory answers are refused; multiple problems are saved; blank items count as right. New TC-TUNE-03 (several problems in one answer) and TC-FB-02 (old log gets the new column, rows kept). **31 passed.**
 
 **Steering / Verification (human):**
+
+---
+
+## 2026-12-11 · Reorganize files into folders
+
+**Asked:**
+> can we reconfigure the files into folders so that it's cleaner and industry standard
+
+**Changed (no behavior change):**
+- `shade_translator/`: new package holding `data.py`, `matcher.py`, `photo.py`, `blush.py`, `bronzer.py`, `tuning.py`, `feedback.py`, `style.py`. Imports inside it are relative (`from .matcher import …`). New `paths.py` (`DATA_DIR`, `MODELS_DIR`) is the one place that knows where files live.
+- `data/`: `allShades.csv`, `blush.csv`, `bronzer.csv`, `feedback.csv`, `cheek_feedback.csv` (moved with `git mv`, contents unchanged). `tuning.json` will be written here.
+- `tests/test_shade_translator.py`: imports from `shade_translator`; `AppTest` loads `../app.py`; `PROJECT` is the repo root.
+- `docs/`: `PROMPT.md`, `TRACE.md`. `README.md` and `AGENT.md` stay at the root.
+- `app.py` stays at the root, so `streamlit run app.py` is unchanged. It imports from `shade_translator`.
+- New `pyproject.toml` (project metadata; pytest `testpaths` and `pythonpath`). `.gitignore` now ignores `__pycache__/`, `.pytest_cache/`, `.DS_Store`; committed `.pyc` files removed from git.
+- Command changes: `python tuning.py …` → `python -m shade_translator.tuning …`; `python data.py` → `python -m shade_translator.data`. README and AGENT.md updated.
+
+**Tests:** **31 passed.** Also checked: `python -m shade_translator.tuning --dry-run` and `python -m shade_translator.data` run, and `streamlit run app.py --server.headless true` returns HTTP 200.
+
+**Steering / Verification (human):**

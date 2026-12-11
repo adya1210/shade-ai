@@ -40,9 +40,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).parent
-TUNING_PATH = HERE / "tuning.json"
-REVIEWS_PATH = HERE / "cheek_feedback.csv"
+from .paths import DATA_DIR
+
+TUNING_PATH = DATA_DIR / "tuning.json"
+REVIEWS_PATH = DATA_DIR / "cheek_feedback.csv"
 
 CHANNELS = ("L", "a", "b")
 # How each ideal is built from the skin color: one entry per channel (L*, a*, b*). Not tuned.

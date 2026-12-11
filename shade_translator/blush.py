@@ -16,10 +16,11 @@ from pathlib import Path
 
 import pandas as pd
 
-import tuning
-from matcher import closest, hex_to_lab
+from . import tuning
+from .matcher import closest, hex_to_lab
+from .paths import DATA_DIR
 
-BLUSH_PATH = Path(__file__).parent / "blush.csv"
+BLUSH_PATH = DATA_DIR / "blush.csv"
 COLUMNS = ["brand", "product", "shade", "description", "family", "intensity", "hex"]
 
 # Skin depth from L* (cutoffs sit near the dataset's quartiles: 58 / 71 / 79). Used for the caption.

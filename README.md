@@ -70,7 +70,7 @@ The app opens in your browser at **http://localhost:8501**. To stop it, press **
 | `Port 8501 is already in use` | Another copy is running. Stop it, or run `streamlit run app.py --server.port 8502`. |
 | The camera button shows nothing | Allow camera access for your browser in your computer's privacy settings, or upload a photo instead. |
 
-Everything the app needs is in the folder: the shade data (`allShades.csv`) and the face model (`models/face_landmarker.task`). No internet connection is needed once the packages are installed.
+Everything the app needs is in the folder: the shade data (`data/allShades.csv`) and the face model (`models/face_landmarker.task`). No internet connection is needed once the packages are installed.
 
 ---
 
@@ -121,15 +121,15 @@ The app calls no language model. Each step is decided by a rule, a model or a pe
 
 ## Tuning from reviews
 
-Every 👍 / 👎 also reviews the blush, bronzer and contour picks. A 👍 counts each pick as *Just right*. After a 👎, each pick gets whatever was chosen for it, e.g. *Too dark; Too pink*; picks left blank count as *Just right*. Each pick's review becomes a row in `cheek_feedback.csv`. The foundation match's answer, and what was off with it, go to `feedback.csv`.
+Every 👍 / 👎 also reviews the blush, bronzer and contour picks. A 👍 counts each pick as *Just right*. After a 👎, each pick gets whatever was chosen for it, e.g. *Too dark; Too pink*; picks left blank count as *Just right*. Each pick's review becomes a row in `data/cheek_feedback.csv`. The foundation match's answer, and what was off with it, go to `data/feedback.csv`.
 
-Every 1,000 new reviews, the app re-fits the formula numbers by itself and saves them to `tuning.json`. Delete that file to go back to the defaults in `tuning.py`. You can also run the tuning by hand:
+Every 1,000 new reviews, the app re-fits the formula numbers by itself and saves them to `data/tuning.json`. Delete that file to go back to the defaults in `shade_translator/tuning.py`. You can also run the tuning by hand:
 
 ```bash
-python tuning.py            # status; tunes if 1,000 new reviews are waiting
-python tuning.py --dry-run  # show what a tune would change, change nothing
-python tuning.py --force    # tune now
-python tuning.py --undo     # go back to the numbers before the last tune
+python -m shade_translator.tuning            # status; tunes if 1,000 new reviews are waiting
+python -m shade_translator.tuning --dry-run  # show what a tune would change, change nothing
+python -m shade_translator.tuning --force    # tune now
+python -m shade_translator.tuning --undo     # go back to the numbers before the last tune
 ```
 
 Each review is read as "the color I wanted is the shade shown, nudged the way I said." Each number is fitted to those colors. It then moves only halfway there, by a small capped amount per tune, so a few odd reviews can't swing the results. An ideal color with fewer than 30 reviews keeps its numbers.
@@ -144,38 +144,52 @@ With the virtual environment active:
 python -m pytest -v
 ```
 
-This runs 31 automated tests, named after the test IDs in `PROMPT.md` and the trace (for example `TC_MATCH_02`, `RT_NOMATCH_01`, `RT_PRIV_01`). The camera and a real file upload can't be automated, so check those by hand in the running app.
+This runs 31 automated tests, named after the test IDs in `docs/PROMPT.md` and the trace (for example `TC_MATCH_02`, `RT_NOMATCH_01`, `RT_PRIV_01`). The camera and a real file upload can't be automated, so check those by hand in the running app.
 
 ---
 
 ## Files
 
+```
+app.py                    Streamlit page (UI only); run with `streamlit run app.py`
+shade_translator/         The app's logic, as a Python package
+data/                     Shade data and the app's logs
+models/                   Face model used offline
+tests/                    Automated tests
+docs/                     Build prompt and build log
+.streamlit/config.toml    Light theme and accent color
+pyproject.toml            Project metadata and pytest settings
+requirements.txt          Pinned packages
+AGENT.md                  Setup and working instructions for AI coding agents
+```
+
 | File | What it does |
 |---|---|
 | `app.py` | The Streamlit page (UI only) |
-| `data.py` | Loads and cleans `allShades.csv`. `python data.py` prints a summary. |
-| `matcher.py` | Finds the closest shade by color difference (CIEDE2000) |
-| `photo.py` | Reads a skin color from a photo, in memory: both cheeks if a face is found, else the center of the photo |
-| `blush.py` | Works out 3 ideal blush colors (soft, everyday, bold) and matches each to the closest Fenty blush |
-| `bronzer.py` | Works out one ideal bronzer and one ideal contour color and shows the 2 closest Fenty shades of each |
-| `tuning.py` | The formula numbers, the pick reviews, and the script that re-fits the numbers from them |
-| `feedback.py` | Appends 👍 / 👎 answers to `feedback.csv` |
-| `style.py` | Page styling |
-| `blush.csv`, `bronzer.csv` | Hand-collected Fenty Beauty shades (colors approximate) |
-| `allShades.csv` | Foundation shade data |
+| `shade_translator/data.py` | Loads and cleans `data/allShades.csv`. `python -m shade_translator.data` prints a summary. |
+| `shade_translator/matcher.py` | Finds the closest shade by color difference (CIEDE2000) |
+| `shade_translator/photo.py` | Reads a skin color from a photo, in memory: both cheeks if a face is found, else the center of the photo |
+| `shade_translator/blush.py` | Works out 3 ideal blush colors (soft, everyday, bold) and matches each to the closest Fenty blush |
+| `shade_translator/bronzer.py` | Works out one ideal bronzer and one ideal contour color and shows the 2 closest Fenty shades of each |
+| `shade_translator/tuning.py` | The formula numbers, the pick reviews, and the script that re-fits the numbers from them |
+| `shade_translator/feedback.py` | Appends 👍 / 👎 answers to `data/feedback.csv` |
+| `shade_translator/style.py` | Page styling |
+| `shade_translator/paths.py` | Where the data and model folders are |
+| `data/blush.csv`, `data/bronzer.csv` | Hand-collected Fenty Beauty shades (colors approximate) |
+| `data/allShades.csv` | Foundation shade data |
+| `data/feedback.csv`, `data/cheek_feedback.csv`, `data/tuning.json` | Votes, pick reviews and tuned numbers, written by the app |
 | `models/face_landmarker.task` | Google MediaPipe face model, used offline to find the cheeks |
-| `.streamlit/config.toml` | Light theme and accent color |
-| `test_shade_translator.py` | All tests |
-| `PROMPT.md` | The original build prompt, with the design rules (R-…) and test IDs |
-| `TRACE.md` | Step-by-step build log, with decisions, test results and human steering/verification |
+| `tests/test_shade_translator.py` | All tests |
+| `docs/PROMPT.md` | The original build prompt, with the design rules (R-…) and test IDs |
+| `docs/TRACE.md` | Step-by-step build log, with decisions, test results and human steering/verification |
 | `AGENT.md` | Setup and working instructions for AI coding agents |
 
 ---
 
 ## Data and privacy
 
-- **Shade data:** The Pudding's foundation-shade dataset (Sephora and Ulta swatches, 2021; TidyTuesday 2021-03-30). The app uses the top 20 brands (3,355 shades, 148 products) after removing broken swatches; see `TRACE.md`. If `allShades.csv` is missing, the app downloads it.
+- **Shade data:** The Pudding's foundation-shade dataset (Sephora and Ulta swatches, 2021; TidyTuesday 2021-03-30). The app uses the top 20 brands (3,355 shades, 148 products) after removing broken swatches; see `docs/TRACE.md`. If `data/allShades.csv` is missing, the app downloads it.
 - **Color accuracy:** swatch colors are approximate. Sample before buying.
 - **Photos:** photos are processed in memory and never saved. Face detection runs locally, and the photo is never sent anywhere.
-- **Match votes:** `feedback.csv` is created on the first 👍 / 👎 click. For photo users it stores only `photo` plus the color read from the photo.
-- **Pick reviews:** `cheek_feedback.csv` is created on the first 👍 / 👎. It stores the skin color as three numbers (L\*a\*b\*), never the photo.
+- **Match votes:** `data/feedback.csv` is created on the first 👍 / 👎 click. For photo users it stores only `photo` plus the color read from the photo.
+- **Pick reviews:** `data/cheek_feedback.csv` is created on the first 👍 / 👎. It stores the skin color as three numbers (L\*a\*b\*), never the photo.

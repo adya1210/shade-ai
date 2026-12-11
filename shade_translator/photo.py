@@ -16,7 +16,8 @@ import pandas as pd
 from PIL import Image, ImageDraw, ImageOps
 from skimage.color import deltaE_ciede2000, lab2rgb, rgb2lab
 
-from matcher import CLOSE, GOOD
+from .matcher import CLOSE, GOOD
+from .paths import MODELS_DIR
 
 CENTER = 0.40          # fallback: use the middle 40% of the width and of the height
 L_MIN, L_MAX = 10, 95  # drop pixels that are too dark (hair, shadow) or too bright (glare)
@@ -30,7 +31,7 @@ NOT_SKIN = ("That photo doesn't look like skin, so we can't match it. " + PHOTO_
 SKIN_MAX_DIFF = 8
 PREVIEW_MAX = 640      # longest side of the on-screen preview, in pixels
 
-MODEL_PATH = Path(__file__).parent / "models" / "face_landmarker.task"
+MODEL_PATH = MODELS_DIR / "face_landmarker.task"
 DETECT_MAX = 1024      # photos are shrunk to this longest side before face detection
 # MediaPipe face-mesh landmarks: the middle of each cheek, and the two sides of the face.
 CHEEK_LANDMARKS = (50, 280)
@@ -178,7 +179,7 @@ def _draw_face(img, face, line):
 @lru_cache(maxsize=1)
 def _real_shades():
     """L*a*b* of every foundation shade in the dataset: the range of real skin colors."""
-    from data import load_shades
+    from .data import load_shades
     return load_shades()[["L", "a", "b"]].to_numpy(dtype=float)
 
 

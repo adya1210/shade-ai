@@ -1,0 +1,9 @@
+[project]
+name = "shade-translator"
+version = "0.1.0"
+description = "Translate a foundation shade across brands, and suggest blush, bronzer and contour."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

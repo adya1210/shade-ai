@@ -10,7 +10,9 @@ import numpy as np
 import pandas as pd
 from skimage.color import rgb2lab
 
-CSV_PATH = Path(__file__).parent / "allShades.csv"
+from .paths import DATA_DIR
+
+CSV_PATH = DATA_DIR / "allShades.csv"
 CSV_URL = (
     "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/"
     "data/2021/2021-03-30/allShades.csv"

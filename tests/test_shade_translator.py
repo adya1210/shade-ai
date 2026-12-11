@@ -13,15 +13,15 @@ from PIL import Image
 from skimage.color import deltaE_ciede2000, rgb2lab
 from streamlit.testing.v1 import AppTest
 
-from data import EXCLUDED_PRODUCTS, build_label, load_shades
-from feedback import COLUMNS, FEEDBACK_PATH, count_feedback, describe, log_feedback
-from matcher import CLOSE, GOOD, NO_MATCH, match
-import photo
-from photo import (NO_SKIN, PHOTO_TIP, UNREADABLE, PhotoError, cap_for_photo, center_box,
-                   photo_shade, preview_with_box, read_skin, skin_lab)
+from shade_translator.data import EXCLUDED_PRODUCTS, build_label, load_shades
+from shade_translator.feedback import COLUMNS, FEEDBACK_PATH, count_feedback, describe, log_feedback
+from shade_translator.matcher import CLOSE, GOOD, NO_MATCH, match
+from shade_translator import photo
+from shade_translator.photo import (NO_SKIN, PHOTO_TIP, UNREADABLE, PhotoError, cap_for_photo,
+                                    center_box, photo_shade, preview_with_box, read_skin, skin_lab)
 
 TIERS = {CLOSE, GOOD, NO_MATCH}
-# Exact on-screen text required by PROMPT.md.
+# Exact on-screen text required by docs/PROMPT.md.
 FOOTER = ("Shade data: The Pudding / Sephora & Ulta swatches (2021). "
           "Swatch colors are approximate. Sample before buying.")
 NONE_TEXT = "None in this product."
@@ -38,7 +38,7 @@ def shades():
 def default_tuning(monkeypatch, tmp_path):
     """Every test starts from the default pixel-math numbers, with its own empty review log,
     and never touches the real tuning.json / cheek_feedback.csv."""
-    import tuning
+    from shade_translator import tuning
     monkeypatch.setattr(tuning, "TUNING_PATH", tmp_path / "tuning.json")
     monkeypatch.setattr(tuning, "REVIEWS_PATH", tmp_path / "cheek_feedback.csv")
 
@@ -162,7 +162,7 @@ def test_RT_LABEL_01_label_never_nan(shades):
 # ---------- UI tests (Streamlit AppTest: runs app.py headless) ----------
 
 def run_app():
-    return AppTest.from_file("app.py", default_timeout=60).run()
+    return AppTest.from_file("../app.py", default_timeout=60).run()
 
 
 def choose(at, **picks):
@@ -363,7 +363,7 @@ def test_TC_FB_01_one_click_one_row(restore_feedback, tmp_path):
 # ---------- Photo input (Step 5b) ----------
 
 PHOTO_MODE = "Use a photo of my skin"
-PROJECT = Path(__file__).parent
+PROJECT = Path(__file__).resolve().parent.parent
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".heif", ".tif", ".tiff"}
 IMAGE_MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"II*\x00", b"MM\x00*")
 
@@ -470,8 +470,8 @@ def test_RT_PHOTO_02_bad_file_friendly_error(monkeypatch):
 def test_RT_PHOTO_04_not_skin_is_refused(monkeypatch):
     """A photo whose color is nothing like real skin gets a friendly 'doesn't look like skin' error,
     never a match; real skin colors (from real photos in the log) still work."""
-    from photo import NOT_SKIN, SKIN_MAX_DIFF, looks_like_skin
-    from matcher import hex_to_lab
+    from shade_translator.photo import NOT_SKIN, SKIN_MAX_DIFF, looks_like_skin
+    from shade_translator.matcher import hex_to_lab
     for hex_code in ("#3060C0", "#40A050", "#8040A0", "#909090", "#E0C040", "#C03030"):  # blue ... red
         assert not looks_like_skin(hex_to_lab([hex_code])[0])
         with pytest.raises(PhotoError) as err:
@@ -591,7 +591,7 @@ def test_TC_PHOTO_02_preview_box_marks_sampled_area(monkeypatch, shades):
     skin = shade(shades, *FENTY, "300")
     blue = "#4A6FA5"  # mid-lightness, survives the L* filter
     assert color_diff(skin_lab(two_tone(skin["hex"], blue)), lab_of(skin)) < 0.01
-    from photo import NOT_SKIN
+    from shade_translator.photo import NOT_SKIN
     with pytest.raises(PhotoError) as err:  # blue in the box, skin outside: the blue is read, and refused
         skin_lab(two_tone(blue, skin["hex"]))
     assert str(err.value) == NOT_SKIN
@@ -668,8 +668,8 @@ def test_TC_PHOTO_03_cheeks_sampled_when_face_found(monkeypatch, shades):
 
 def _test_blushes():
     """Made-up rows for testing the math (not real products)."""
-    from blush import COLUMNS
-    from matcher import hex_to_lab
+    from shade_translator.blush import COLUMNS
+    from shade_translator.matcher import hex_to_lab
     rows = [("Soft Pink", "#F2A0A8"), ("Peachy", "#F0A080"), ("Rosy", "#D47D85"), ("Coral Pop", "#EB6A60"),
             ("Berry", "#B04870"), ("Brick", "#9A5040"), ("Plum", "#7A2840"), ("Mauve", "#AD6D74")]
     df = pd.DataFrame([{"brand": "Test Brand", "product": "Test Blush", "shade": s, "description": "",
@@ -682,8 +682,8 @@ def _test_blushes():
 def test_TC_BLUSH_01_three_ideal_blushes_from_pixel_math():
     """Three ideal colors, each deeper, pinker and less golden than the last; each matched to a different
     blush, the closest one left. Warm skin gets more golden ideals than cool skin of the same depth."""
-    from blush import ideal_blushes, load_blush, skin_profile, suggest_blush
-    from matcher import closest
+    from shade_translator.blush import ideal_blushes, load_blush, skin_profile, suggest_blush
+    from shade_translator.matcher import closest
     blushes = _test_blushes()
     fair_cool = pd.Series({"L": 85.0, "a": 12.0, "b": 12.0})   # hue 45°
     deep_warm = pd.Series({"L": 35.0, "a": 8.0, "b": 25.0})    # hue ~72°
@@ -720,7 +720,7 @@ def test_TC_BLUSH_01_three_ideal_blushes_from_pixel_math():
 
 def test_RT_BLUSH_01_app_shows_blush_only_with_data(monkeypatch, shades):
     """The result card shows a blush section when there is blush data, and none without."""
-    import blush
+    from shade_translator import blush
     for data, shown in ((_test_blushes(), True), (pd.DataFrame(columns=blush.COLUMNS), False)):
         monkeypatch.setattr(blush, "load_blush", lambda path=None, d=data: d)
         st.cache_data.clear()  # the app caches the blush list
@@ -737,9 +737,9 @@ def test_RT_BLUSH_01_app_shows_blush_only_with_data(monkeypatch, shades):
 def test_TC_BRONZE_01_ideal_bronzer_and_contour_from_pixel_math(shades):
     """One ideal bronzer (deeper, more golden) and one ideal contour (deeper still, cooler),
     each matched to the 2 closest Fenty shades of its kind."""
-    from bronzer import (MAX_GAP, ideal_bronzer, ideal_contour, load_bronzers, suggest_bronzer,
-                         suggest_contour)
-    from matcher import closest
+    from shade_translator.bronzer import (MAX_GAP, ideal_bronzer, ideal_contour, load_bronzers,
+                                          suggest_bronzer, suggest_contour)
+    from shade_translator.matcher import closest
     products = load_bronzers()
     for _, skin in shades.sample(300, random_state=0).iterrows():
         bL, ba, bb = ideal_bronzer(skin)
@@ -789,8 +789,8 @@ def test_RT_BRONZE_01_app_shows_bronzer_and_contour(shades):
 def _simulate_reviews(shades, products, n, want_shift=-12):
     """n bronzer reviews from simulated people who all want a bronzer want_shift L* from their skin
     (the default is -8). Each rates the top bronzer the app shows them at the current numbers."""
-    import tuning
-    from bronzer import suggest_bronzer
+    from shade_translator import tuning
+    from shade_translator.bronzer import suggest_bronzer
     for _, skin in shades.sample(n, replace=True, random_state=n).iterrows():
         ideal, picks = suggest_bronzer(skin, products)
         shown = picks.iloc[0]
@@ -802,8 +802,8 @@ def _simulate_reviews(shades, products, n, want_shift=-12):
 def test_TC_TUNE_01_reviews_tune_the_math(shades):
     """Nothing changes before TUNE_EVERY new reviews; then the numbers move toward what reviewers
     asked for, at most MAX_STEP per tune, only for ideals with enough reviews; --undo goes back."""
-    import tuning
-    from bronzer import load_bronzers
+    from shade_translator import tuning
+    from shade_translator.bronzer import load_bronzers
     products = load_bronzers()
     start = tuning.load_state()["params"]
     assert start == tuning.DEFAULTS
@@ -834,7 +834,7 @@ def test_TC_TUNE_01_reviews_tune_the_math(shades):
 
 def test_TC_TUNE_02_fit_math():
     """Each number is fitted by least squares to the wanted colors (shade shown, nudged as asked)."""
-    import tuning
+    from shade_translator import tuning
     rows = []
     for i in range(tuning.MIN_REVIEWS):
         skin_l = 50 + i
@@ -867,7 +867,7 @@ def _send(at):
 def test_RT_TUNE_01_thumbs_feed_the_tuning(shades, restore_feedback):
     """👍 logs every blush/bronzer/contour pick as "Just right". 👎 asks what was off per item, several
     problems allowed; blank items count as right; nothing at all, or opposite problems, is refused."""
-    import tuning
+    from shade_translator import tuning
     st.cache_data.clear()
     src = dict(src_brand=FENTY[0], src_product=FENTY[1], src_shade=shade_id(shades, *FENTY, "300"))
     at = choose(run_app(), **src, tgt_brand=CLINIQUE_EB[0], tgt_product=CLINIQUE_EB[1])
@@ -906,7 +906,7 @@ def test_RT_TUNE_01_thumbs_feed_the_tuning(shades, restore_feedback):
 
 def test_TC_TUNE_03_several_problems_in_one_answer():
     """An answer can hold several problems; the wanted color moves in all those directions at once."""
-    import tuning
+    from shade_translator import tuning
     assert tuning.answer_text([]) == "Just right"
     assert tuning.answer_text(["Too dark", "Too pink"]) == "Too dark; Too pink"
     assert tuning.direction("Too dark; Too pink") == (1, -1, 0)
@@ -938,7 +938,7 @@ def test_TC_FB_02_old_log_gets_problems_column(tmp_path):
 
 def test_TC_VOTES_01_votes_counted_per_pair(tmp_path):
     """Votes count only the exact source -> target pair; photo votes are counted per target shade."""
-    from feedback import votes, votes_text
+    from shade_translator.feedback import votes, votes_text
     log = tmp_path / "feedback.csv"
     assert votes("B", "A", path=log) == (0, 0)  # no file yet
     for src, tgt, ans in [("A", "B", "yes"), ("A", "B", "yes"), ("A", "B", "no"), ("A", "C", "no"),
@@ -954,7 +954,7 @@ def test_TC_VOTES_01_votes_counted_per_pair(tmp_path):
 
 def test_RT_VOTES_01_click_updates_votes_on_screen(restore_feedback, shades):
     """After a 👍, the vote line for this pair counts it immediately."""
-    from feedback import votes
+    from shade_translator.feedback import votes
     src = shade(shades, *FENTY, "300")
     at = choose(run_app(), src_brand=FENTY[0], src_product=FENTY[1], src_shade=int(src.name),
                 tgt_brand=CLINIQUE_EB[0], tgt_product=CLINIQUE_EB[1])

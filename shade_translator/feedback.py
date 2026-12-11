@@ -5,7 +5,9 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-FEEDBACK_PATH = Path(__file__).parent / "feedback.csv"
+from .paths import DATA_DIR
+
+FEEDBACK_PATH = DATA_DIR / "feedback.csv"
 # problems: for a "no", what was off with the foundation match (e.g. "Too dark; Too pink").
 COLUMNS = ["timestamp", "source_shade", "target_shade", "delta_e", "answer", "problems"]
 
